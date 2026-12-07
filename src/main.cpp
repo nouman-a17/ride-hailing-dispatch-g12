@@ -82,6 +82,7 @@ void displayMenu()
     cout << "5. Calculate All Shortest Distances\n";
     cout << "6. Save Road Map\n";
     cout << "7. Load Road Map\n";
+    cout << "8. Display Complete Road Network\n";
     cout << "0. Save and Exit\n";
 
     cout << "====================================\n";
@@ -111,7 +112,7 @@ int main()
     {
         displayMenu();
 
-        choice = readInt("Enter your choice: ", 0, 7);
+        choice = readInt("Enter your choice: ", 0, 8);
 
         switch (choice)
         {
@@ -279,6 +280,11 @@ int main()
                     cout << "Error loading road map.\n";
                 }
 
+                break;
+            }
+            case 8:
+            {
+                graph.displayRoadNetwork();
                 break;
             }
 

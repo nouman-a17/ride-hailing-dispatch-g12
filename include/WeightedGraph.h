@@ -19,6 +19,7 @@ public:
     bool addRoad(int u,int v,int weight);
     void shortestDistances(int src,int dist[]) const;
     int printShortestPath(int src,int dst) const;
+    void displayRoadNetwork() const;
     int locationCount() const { return count; }
     std::string locationName(int id) const;
     bool save(const std::string& path="roads.txt") const;

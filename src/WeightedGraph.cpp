@@ -71,3 +71,30 @@ bool WeightedGraph::load(const std::string& path){
     int t=count;count=temp.count;temp.count=t;t=capacity;capacity=temp.capacity;temp.capacity=t;
     return true;
 }
+// Display all locations and their connected roads
+void WeightedGraph::displayRoadNetwork() const
+{
+    if (count == 0)
+    {
+        std::cout << "No locations available.\n";
+        return;
+    }
+    std::cout << "\n--- COMPLETE ROAD NETWORK ---\n";
+    for (int i = 0; i < count; i++)
+    {
+        std::cout << "\n" << locations[i].name << ":\n";
+        const Edge* current = adjacency[i];
+        if (current == nullptr)
+        {
+            std::cout << "  No connected roads.\n";
+        }
+        while (current != nullptr)
+        {
+            std::cout << "  -> "
+                      << locations[current->to].name
+                      << " (" << current->weight
+                      << " minutes)\n";
+            current = current->next;
+        }
+    }
+}
