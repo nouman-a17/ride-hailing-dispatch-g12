@@ -8,15 +8,56 @@ void WeightedGraph::clear(){
     count=0;
 }
 WeightedGraph::~WeightedGraph(){ clear(); delete[] locations; delete[] adjacency; }
-int WeightedGraph::addLocation(const std::string& name){
-    if(name.find_first_not_of(" \t\r\n")==std::string::npos || name.find_first_of("\r\n")!=std::string::npos) return -1;
-    for(int i=0;i<count;i++) if(locations[i].name==name) return -1;
-    if(count==capacity){
-        capacity*=2; Location* l=new Location[capacity]; Edge** a=new Edge*[capacity]();
-        for(int i=0;i<count;i++){l[i]=locations[i]; a[i]=adjacency[i];}
-        delete[] locations; delete[] adjacency; locations=l; adjacency=a;
+int WeightedGraph::addLocation(const std::string& name)
+{
+    // Reject empty names and names containing new lines
+    if (name.find_first_not_of(" \t\r\n") == std::string::npos ||
+        name.find_first_of("\r\n") != std::string::npos)
+        return -1;
+    // Remove spaces from the beginning and end
+    std::string cleanName = name.substr(
+        name.find_first_not_of(" \t"),
+        name.find_last_not_of(" \t") -
+        name.find_first_not_of(" \t") + 1
+    );
+    // Convert name to lowercase for comparison
+    std::string lowerName = cleanName;
+    for (int i = 0; i < lowerName.length(); i++)
+    {
+        if (lowerName[i] >= 'A' && lowerName[i] <= 'Z')
+            lowerName[i] += 'a' - 'A';
     }
-    locations[count].name=name; adjacency[count]=nullptr; return count++;
+    // Check for duplicate locations
+    for (int i = 0; i < count; i++)
+    {
+        std::string existingName = locations[i].name;
+        for (int j = 0; j < existingName.length(); j++)
+        {
+            if (existingName[j] >= 'A' && existingName[j] <= 'Z')
+                existingName[j] += 'a' - 'A';
+        }
+        if (existingName == lowerName)
+            return -1;
+    }
+    // Increase capacity when the array is full
+    if (count == capacity)
+    {
+        capacity *= 2;
+        Location* l = new Location[capacity];
+        Edge** a = new Edge*[capacity]();
+        for (int i = 0; i < count; i++)
+        {
+            l[i] = locations[i];
+            a[i] = adjacency[i];
+        }
+        delete[] locations;
+        delete[] adjacency;
+        locations = l;
+        adjacency = a;
+    }
+    locations[count].name = cleanName;
+    adjacency[count] = nullptr;
+    return count++;
 }
 bool WeightedGraph::addRoad(int u,int v,int weight){
     if(u<0||v<0||u>=count||v>=count||u==v||weight<=0||weight>=INF) return false;
