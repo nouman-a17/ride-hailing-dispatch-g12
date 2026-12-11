@@ -80,7 +80,7 @@ Graph storage requires O(V + E) space. Dijkstra's algorithm requires O(V + E) au
 ## Compilation and Execution
 Compile the project using a C++17 compiler:
 ```powershell
-g++ -std=c++17 -Iinclude src/MinHeap.cpp src/WeightedGraph.cpp src/main.cpp -o RoadEngine.exe
+g++ -std=c++17 -Iinclude src/main.cpp src/WeightedGraph.cpp src/MinHeap.cpp src/DatasetGenerator.cpp -o RoadEngine.exe
 ```
 Run the program:
 ```powershell
@@ -119,3 +119,32 @@ All 40 automated tests passed successfully during testing.
 
 ## Conclusion
 The Road Engine provides the road network and shortest path functionality required for the Ride-Hailing Dispatch System. It uses graph traversal, dynamic memory allocation, a custom MinHeap and file handling to manage city routes efficiently.
+
+## Automated Road Network Dataset Generator
+The Road Engine supports automatic generation of large
+connected road networks for testing and ride simulation.
+
+### Features
+- Generate between 2 and 1000 locations through the menu.
+- Generate a user-defined number of two-way roads.
+- Assign random travel times between 1 and 30 minutes.
+- Ensure connectivity between all generated locations.
+- Prevent duplicate roads and self-loops.
+- Save generated datasets to generated_roads.txt.
+- Load original or generated road networks.
+- Save changes to the currently loaded network.
+
+### How to Use
+1. Select option 9 to generate a road network.
+2. Enter the number of locations and roads.
+3. Select option 7 to load the generated network.
+4. Use options 4 and 5 to calculate shortest paths.
+5. Use option 6 or 0 to save the active network.
+
+### Dataset Testing
+The generator was tested using 100 locations and 250 roads.
+- Total file lines: 352
+- Unique roads: 250
+- Reachable locations: 100
+- Existing automated tests passed: 40/40
+- Original road network remained unchanged during saving.
