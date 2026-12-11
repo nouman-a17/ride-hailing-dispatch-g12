@@ -148,3 +148,9 @@ The generator was tested using 100 locations and 250 roads.
 - Reachable locations: 100
 - Existing automated tests passed: 40/40
 - Original road network remained unchanged during saving.
+
+## Architecture and Integration
+For detailed information about the Road Engine architecture,
+data structures, public interfaces, time complexities and
+integration with other project modules, see:
+[Road Engine Architecture and Integration Guide](ROAD_ENGINE.md)
