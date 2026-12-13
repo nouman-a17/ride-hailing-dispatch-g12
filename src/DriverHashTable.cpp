@@ -188,3 +188,100 @@ void DriverHashTable::clear()
     }
     count = 0;
 }
+bool DriverHashTable::save(ostream &out) const
+{
+    out << count << '\n';
+
+    for (int i = 0; i < TABLE_SIZE; i++)
+    {
+        const DriverNode *current = table[i];
+
+        while (current != nullptr)
+        {
+            const Driver &driver = current->data;
+
+            out << driver.id << ' '
+                << driver.location << ' '
+                << driver.busyUntil << '\n';
+
+            out << driver.name << '\n';
+
+            if (!out || !driver.history.save(out))
+            {
+                return false;
+            }
+
+            current = current->next;
+        }
+    }
+
+    return static_cast<bool>(out);
+}
+
+bool DriverHashTable::load(istream &in)
+{
+    int savedCount;
+
+    if (!(in >> savedCount) || savedCount < 0)
+    {
+        return false;
+    }
+
+    DriverHashTable temporary;
+
+    for (int i = 0; i < savedCount; i++)
+    {
+        int id;
+        string name;
+        int location;
+        int busyUntil;
+
+        if (!(in >> id >> location >> busyUntil))
+        {
+            return false;
+        }
+
+        string remainingLine;
+        getline(in, remainingLine);
+
+        if (remainingLine.find_first_not_of(" \t\r") != string::npos)
+        {
+            return false;
+        }
+
+        if (!getline(in, name))
+        {
+            return false;
+        }
+
+        if (!temporary.addDriver(id, name, location))
+        {
+            return false;
+        }
+
+        if (!temporary.updateDriver(id, location, busyUntil))
+        {
+            return false;
+        }
+
+        Driver *driver = temporary.searchDriver(id);
+
+        if (!driver->history.load(in, id))
+        {
+            return false;
+        }
+    }
+
+    clear();
+
+    for (int i = 0; i < TABLE_SIZE; i++)
+    {
+        table[i] = temporary.table[i];
+        temporary.table[i] = nullptr;
+    }
+
+    count = temporary.count;
+    temporary.count = 0;
+
+    return true;
+}

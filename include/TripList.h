@@ -1,5 +1,6 @@
 #ifndef TRIP_LIST_H
 #define TRIP_LIST_H
+#include <fstream>
 struct Trip
 {
     int driverId;
@@ -30,6 +31,8 @@ class TripList
     double totalFare() const;
     double averageWait() const;
     bool isEmpty() const;
+    bool save(std::ostream &out) const;
+    bool load(std::istream &in, int driverId);
     void clear();
 };
 #endif

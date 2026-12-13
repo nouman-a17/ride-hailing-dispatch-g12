@@ -98,3 +98,68 @@ void TripList::clear()
     tail = nullptr;
     count = 0;
 }
+
+bool TripList::save(ostream &out) const
+{
+    out.precision(17);
+    out << count << '\n';
+
+    const TripNode *current = head;
+
+    while (current != nullptr)
+    {
+        out << current->data.driverId << " "
+            << current->data.requestId << " "
+            << current->data.fare << " "
+            << current->data.wait << '\n';
+
+        current = current->next;
+    }
+
+    return static_cast<bool>(out);
+}
+
+bool TripList::load(istream &in, int driverId)
+{
+    int tripCount;
+
+    if (driverId <= 0 || !(in >> tripCount) || tripCount < 0)
+    {
+        return false;
+    }
+
+    TripList temporary;
+
+    for (int i = 0; i < tripCount; i++)
+    {
+        Trip trip;
+
+        if (!(in >> trip.driverId >> trip.requestId
+                 >> trip.fare >> trip.wait))
+        {
+            return false;
+        }
+
+        if (trip.driverId != driverId)
+        {
+            return false;
+        }
+
+        if (!temporary.addTrip(trip))
+        {
+            return false;
+        }
+    }
+
+    clear();
+
+    head = temporary.head;
+    tail = temporary.tail;
+    count = temporary.count;
+
+    temporary.head = nullptr;
+    temporary.tail = nullptr;
+    temporary.count = 0;
+
+    return true;
+}

@@ -39,5 +39,7 @@ class DriverHashTable
     int driverCount() const;
     bool isEmpty() const;
     void clear();
+    bool save(std::ostream &out) const;
+    bool load(std::istream &in);
 };
 #endif
