@@ -1,6 +1,23 @@
+# Compiled files
 *.exe
 *.o
 *.obj
 *.out
+
+# Editor settings
 .vscode/
+
+# Generated dataset
 generated_roads.txt
+
+# Runtime persistence files
+/saved_roads.txt
+/drivers.txt
+/dispatch_state.txt
+/pending_rides.txt
+
+# Temporary testing files
+roadengine_test_*.txt
+test_*.txt
+drivers_test.txt
+invalid_drivers_test.txt

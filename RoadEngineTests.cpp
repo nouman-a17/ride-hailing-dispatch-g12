@@ -1,6 +1,6 @@
 #include <iostream>
 #include <fstream>
-#include <cstdio>
+#include <string>
 #include "WeightedGraph.h"
 #include "MinHeap.h"
 using namespace std;
@@ -110,9 +110,7 @@ int main()
           "Preserve graph after failed loading");
     check(restored.printShortestPath(0, 3) == 7,
           "Preserve roads after failed loading");
-    // Remove temporary testing files
-    remove(testFile.c_str());
-    remove(corruptFile.c_str());
+    // Temporary testing files are cleaned up externally.
     // Test 5: MinHeap
     cout << "\n--- MINHEAP TESTS ---\n";
     MinHeap h;
