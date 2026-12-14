@@ -1,9 +1,84 @@
 #include <iostream>
 #include <string>
 #include <cstdlib>
+#include <fstream>
 #include "WeightedGraph.h"
 #include "DatasetGenerator.h"
+#include "DriverHashTable.h"
+#include "TripList.h"
+#include "DriverAdapter.h"
+#include "DispatchSystem.h"
 using namespace std;
+struct ApplicationState
+{
+    WeightedGraph graph;
+    DriverHashTable drivers;
+    DriverAdapter adapter;
+    DispatchSystem dispatch;
+    ApplicationState() : adapter(drivers), dispatch(graph, adapter)
+    {
+    }
+};
+bool saveSystem(const ApplicationState &app)
+{
+    if (!app.graph.save("saved_roads.txt"))
+    {
+        return false;
+    }
+    ofstream driverFile("drivers.txt");
+    ofstream stateFile("dispatch_state.txt");
+    ofstream pendingFile("pending_rides.txt");
+    if (!driverFile || !stateFile || !pendingFile)
+    {
+        return false;
+    }
+    bool driversSaved = app.drivers.save(driverFile);
+    bool dispatchSaved = app.dispatch.save(stateFile, pendingFile);
+    driverFile.close();
+    stateFile.close();
+    pendingFile.close();
+    return driversSaved && dispatchSaved && !driverFile.fail() && !stateFile.fail() &&
+           !pendingFile.fail();
+}
+bool loadSystem(ApplicationState *&app)
+{
+    ApplicationState *temporary = new ApplicationState;
+    ifstream driverFile("drivers.txt");
+    ifstream stateFile("dispatch_state.txt");
+    ifstream pendingFile("pending_rides.txt");
+    if (!driverFile || !stateFile || !pendingFile || !temporary->graph.load("saved_roads.txt") ||
+        !temporary->drivers.load(driverFile) || !temporary->dispatch.load(stateFile, pendingFile))
+    {
+        delete temporary;
+        return false;
+    }
+    driverFile >> ws;
+    if (!driverFile.eof() || driverFile.bad())
+    {
+        delete temporary;
+        return false;
+    }
+    long long totalTrips = 0;
+    for (int i = 0; i < temporary->drivers.driverCount(); i++)
+    {
+        const Driver *driver = temporary->drivers.driverAt(i);
+        if (driver == nullptr || driver->location < 0 ||
+            driver->location >= temporary->graph.locationCount())
+        {
+            delete temporary;
+            return false;
+        }
+        totalTrips += driver->history.tripCount();
+    }
+    if (totalTrips != temporary->dispatch.assignedCount())
+    {
+        delete temporary;
+        return false;
+    }
+    delete app;
+    app = temporary;
+    return true;
+}
 // Read and validate integer input
 int readInt(string message, int minimum, int maximum)
 {
@@ -24,7 +99,7 @@ int readInt(string message, int minimum, int maximum)
         }
         int number = 0;
         bool valid = !input.empty();
-        for (int i = 0; i < input.length(); i++)
+        for (std::string::size_type i = 0; i < input.length(); i++)
         {
             if (input[i] < '0' || input[i] > '9')
             {
@@ -59,8 +134,119 @@ void displayLocations(const WeightedGraph &graph)
         cout << "ID: " << i << " | Name: " << graph.locationName(i) << endl;
     }
 }
+void displayStatistics(const DispatchSystem &dispatch, const DriverHashTable &drivers)
+{
+    cout << "\n====================================\n";
+    cout << "       SIMULATION STATISTICS\n";
+    cout << "====================================\n";
+    int assigned = dispatch.assignedCount();
+    int pending = dispatch.pendingCount();
+    int available = 0;
+    int busy = 0;
+    for (int i = 0; i < drivers.driverCount(); i++)
+    {
+        const Driver *driver = drivers.driverAt(i);
+        if (driver->busyUntil <= dispatch.currentTime())
+            available++;
+        else
+            busy++;
+    }
+    double averageWait = 0.0;
+    if (assigned > 0)
+    {
+        averageWait = static_cast<double>(dispatch.totalWaitMinutes()) / assigned;
+    }
+    cout << "Simulation Time: " << dispatch.currentTime() << " minutes\n";
+    cout << "Total Drivers: " << drivers.driverCount() << endl;
+    cout << "Available Drivers: " << available << endl;
+    cout << "Busy Drivers: " << busy << endl;
+    cout << "Total Ride Requests: " << assigned + pending << endl;
+    cout << "Assigned Rides: " << assigned << endl;
+    cout << "Pending Rides: " << pending << endl;
+    cout << "Total Revenue: " << dispatch.totalFareAmount() << endl;
+    cout << "Average Waiting Time: " << averageWait << " minutes\n";
+    cout << "====================================\n";
+}
+void driverMenu(WeightedGraph &graph, DriverHashTable &drivers, const DispatchSystem &dispatch)
+{
+    int choice;
+    do
+    {
+        cout << "\n====================================\n";
+        cout << "         DRIVER MANAGEMENT\n";
+        cout << "====================================\n";
+        cout << "1. Register Driver\n";
+        cout << "2. Search Driver by ID\n";
+        cout << "3. Display All Drivers\n";
+        cout << "4. View Driver Trip History\n";
+        cout << "0. Return to Main Menu\n";
+        choice = readInt("Enter your choice: ", 0, 4);
+        switch (choice)
+        {
+        case 1: {
+            if (graph.locationCount() == 0)
+            {
+                cout << "Add city locations first.\n";
+                break;
+            }
+            int id = readInt("Enter driver ID: ", 1, 2147483647);
+            string name;
+            cout << "Enter driver name: ";
+            if (!getline(cin, name))
+                throw 0;
+            displayLocations(graph);
+            int location = readInt("Enter driver location ID: ", 0, graph.locationCount() - 1);
+            if (drivers.addDriver(id, name, location))
+                cout << "Driver registered successfully.\n";
+            else
+                cout << "Invalid or duplicate driver.\n";
+            break;
+        }
+        case 2: {
+            int id = readInt("Enter driver ID: ", 1, 2147483647);
+            const Driver *driver = drivers.searchDriver(id);
+            if (driver == nullptr)
+            {
+                cout << "Driver not found.\n";
+                break;
+            }
+            cout << "\nDriver ID: " << driver->id << endl;
+            cout << "Name: " << driver->name << endl;
+            cout << "Location: " << graph.locationName(driver->location) << endl;
+            cout << "Status: ";
+            if (driver->busyUntil <= dispatch.currentTime())
+                cout << "Available\n";
+            else
+                cout << "Busy\n";
+            cout << "Total Trips: " << driver->history.tripCount() << endl;
+            break;
+        }
+        case 3: {
+            drivers.displayDrivers();
+            break;
+        }
+        case 4: {
+            int id = readInt("Enter driver ID: ", 1, 2147483647);
+            const Driver *driver = drivers.searchDriver(id);
+            if (driver == nullptr)
+            {
+                cout << "Driver not found.\n";
+                break;
+            }
+            cout << "\nTrip History of " << driver->name << endl;
+            driver->history.displayTrips();
+            cout << "Total Trips: " << driver->history.tripCount() << endl;
+            cout << "Total Earnings: " << driver->history.totalFare() << endl;
+            cout << "Average Waiting Time: " << driver->history.averageWait() << " minutes\n";
+            break;
+        }
+        case 0:
+            break;
+        }
+    } while (choice != 0);
+}
 // Display the main menu
-void displayMenu()
+void displayRoadMenu()
 {
     cout << "\n====================================\n";
     cout << "       RIDE-HAILING DISPATCH\n";
@@ -76,31 +262,18 @@ void displayMenu()
     cout << "7. Load Road Map\n";
     cout << "8. Display Complete Road Network\n";
     cout << "9. Generate Road Network Dataset\n";
-    cout << "0. Save and Exit\n";
+    cout << "0. Return to Main Menu\n";
     cout << "====================================\n";
 }
-int main()
+void roadMenu(WeightedGraph &graph, const DriverHashTable &drivers, const DispatchSystem &dispatch)
 {
-    cout << "Name: M. Nouman Ashraf" << endl;
-    cout << "Roll no: 2502124" << endl;
-    cout << endl;
-    WeightedGraph graph;
     string currentFilename = "roads.txt";
-    // Automatically load previously saved data
-    if (graph.load("roads.txt"))
-    {
-        cout << "Previous road map loaded successfully.\n";
-    }
-    else
-    {
-        cout << "Starting with an empty road map.\n";
-    }
     int choice;
     try
     {
         do
         {
-            displayMenu();
+            displayRoadMenu();
             choice = readInt("Enter your choice: ", 0, 9);
             switch (choice)
             {
@@ -208,6 +381,13 @@ int main()
                 break;
             }
             case 7: {
+                if (!drivers.isEmpty() || dispatch.pendingCount() > 0 ||
+                    dispatch.assignedCount() > 0)
+                {
+                    cout << "Cannot replace the road network while "
+                         << "driver or ride data exists.\n";
+                    break;
+                }
                 cout << "\n--- LOAD ROAD MAP ---\n";
                 cout << "1. Load Original Road Network\n";
                 cout << "2. Load Generated Road Network\n";
@@ -264,16 +444,7 @@ int main()
                 break;
             }
             case 0: {
-                if (graph.save(currentFilename))
-                {
-                    cout << "Road map saved successfully.\n";
-                    cout << "Saved to: " << currentFilename << endl;
-                }
-                else
-                {
-                    cout << "Warning: Road map could not be saved.\n";
-                }
-                cout << "Exiting Road Engine...\n";
+                cout << "Returning to Main Menu...\n";
                 break;
             }
             }
@@ -281,9 +452,179 @@ int main()
     }
     catch (int)
     {
-        cout << "\nInput ended. Exiting Road Engine.\n";
-        cout << "Unsaved changes were not saved.\n";
+        throw;
+    }
+}
+void displayMainMenu()
+{
+    cout << "\n========================================\n";
+    cout << "     RIDE-HAILING DISPATCH SYSTEM\n";
+    cout << "           GROUP 12 - DSA\n";
+    cout << "========================================\n";
+    cout << "1. Road Network Management\n";
+    cout << "2. Driver Management\n";
+    cout << "3. Request a Ride\n";
+    cout << "4. Dispatch Pending Rides\n";
+    cout << "5. Advance Simulation Time\n";
+    cout << "6. Run 200-Ride Simulation\n";
+    cout << "7. View Simulation Statistics\n";
+    cout << "8. Save Complete System Data\n";
+    cout << "9. Load Complete System Data\n";
+    cout << "0. Save and Exit\n";
+    cout << "========================================\n";
+}
+int main()
+{
+    cout << "========================================\n";
+    cout << "       DSA SEMESTER PROJECT\n";
+    cout << "             GROUP 12\n";
+    cout << "========================================\n";
+    cout << "M. Nouman Ashraf - 2502124\n";
+    cout << "Hasnain Ali      - 2502146\n";
+    cout << "Sawaira Ashfaq   - 2504540\n";
+    ApplicationState *app = new ApplicationState;
+    if (loadSystem(app))
+    {
+        cout << "\nSaved system data loaded successfully.\n";
+    }
+    else
+    {
+        cout << "\nNo valid complete system data loaded.\n";
+        if (app->graph.load("roads.txt"))
+            cout << "Road network loaded successfully.\n";
+        else
+            cout << "Starting with an empty road network.\n";
+    }
+    int choice;
+    try
+    {
+        do
+        {
+            WeightedGraph &graph = app->graph;
+            DriverHashTable &drivers = app->drivers;
+            DispatchSystem &dispatch = app->dispatch;
+            displayMainMenu();
+            choice = readInt("Enter your choice: ", 0, 9);
+            switch (choice)
+            {
+            case 1: {
+                roadMenu(graph, drivers, dispatch);
+                break;
+            }
+            case 2: {
+                driverMenu(graph, drivers, dispatch);
+                break;
+            }
+            case 3: {
+                if (graph.locationCount() < 2)
+                {
+                    cout << "Add at least two locations first.\n";
+                    break;
+                }
+                string rider;
+                cout << "Enter rider name: ";
+                if (!getline(cin, rider))
+                    throw 0;
+                displayLocations(graph);
+                int pickup = readInt("Enter pickup location ID: ", 0, graph.locationCount() - 1);
+                int drop = readInt("Enter destination location ID: ", 0, graph.locationCount() - 1);
+                if (dispatch.requestRide(rider, pickup, drop))
+                    cout << "Ride request added to queue.\n";
+                else
+                    cout << "Invalid or unreachable ride request.\n";
+                break;
+            }
+            case 4: {
+                int assigned = dispatch.dispatchPending();
+                cout << "Rides assigned: " << assigned << endl;
+                cout << "Pending rides: " << dispatch.pendingCount() << endl;
+                break;
+            }
+            case 5: {
+                int minutes = readInt("Enter minutes to advance: ", 1, 1000000);
+                if (dispatch.advanceTime(minutes))
+                {
+                    cout << "Simulation time advanced.\n";
+                    cout << "Current time: " << dispatch.currentTime() << " minutes\n";
+                }
+                else
+                {
+                    cout << "Unable to advance time.\n";
+                }
+                break;
+            }
+            case 6: {
+                if (graph.locationCount() < 2 || drivers.isEmpty())
+                {
+                    cout << "Register drivers and locations first.\n";
+                    break;
+                }
+                cout << "\nRunning 200-ride simulation...\n";
+                int before = dispatch.assignedCount() + dispatch.pendingCount();
+                int assigned = dispatch.simulate(200);
+                int after = dispatch.assignedCount() + dispatch.pendingCount();
+                cout << "New requests generated: " << after - before << endl;
+                cout << "Rides assigned during simulation: " << assigned << endl;
+                displayStatistics(dispatch, drivers);
+                break;
+            }
+            case 7: {
+                displayStatistics(dispatch, drivers);
+                break;
+            }
+            case 8: {
+                if (saveSystem(*app))
+                {
+                    cout << "Complete system data saved successfully.\n";
+                }
+                else
+                {
+                    cout << "Error saving system data.\n";
+                }
+                break;
+            }
+            case 9: {
+                cout << "Loading will replace current unsaved data.\n";
+                int confirm = readInt("Enter 1 to confirm or 0 to cancel: ", 0, 1);
+                if (confirm == 0)
+                {
+                    cout << "Loading cancelled.\n";
+                    break;
+                }
+                if (loadSystem(app))
+                {
+                    cout << "Complete system data loaded successfully.\n";
+                }
+                else
+                {
+                    cout << "Error loading system data.\n";
+                    cout << "Current application data preserved.\n";
+                }
+                break;
+            }
+            case 0: {
+                if (saveSystem(*app))
+                {
+                    cout << "Complete system data saved successfully.\n";
+                    cout << "Exiting Ride-Hailing System...\n";
+                }
+                else
+                {
+                    cout << "Unable to save system data.\n";
+                    cout << "Returning to Main Menu.\n";
+                    choice = -1;
+                }
+                break;
+            }
+            }
+        } while (choice != 0);
+    }
+    catch (int)
+    {
+        cout << "\nInput ended. Exiting application.\n";
+        delete app;
         return 1;
     }
+    delete app;
     return 0;
 }
