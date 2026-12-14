@@ -1,7 +1,7 @@
 #ifndef RIDE_QUEUE_H
 #define RIDE_QUEUE_H
 
-#include <iosfwd>
+#include <iostream>
 #include <string>
 
 struct RideRequest {
