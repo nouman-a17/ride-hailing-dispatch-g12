@@ -256,18 +256,27 @@ and 250 unique two-way roads.
 - Do not compile multiple files containing main() together.
 - Use the same road network dataset across integrated modules.
 
+
 ## 12. Compilation
-Compile the standalone Road Engine:
+The Road Engine is now integrated into the complete
+Ride-Hailing Dispatch System.
+Compile the complete application:
 ```powershell
-g++ -std=c++17 -Iinclude src/main.cpp src/WeightedGraph.cpp src/MinHeap.cpp src/DatasetGenerator.cpp -o RoadEngine.exe
+g++ -std=c++17 -Wall -Wextra -Iinclude -Isimulation src/main.cpp src/WeightedGraph.cpp src/MinHeap.cpp src/DatasetGenerator.cpp src/DriverHashTable.cpp src/TripList.cpp src/DriverAdapter.cpp simulation/DispatchSystem.cpp simulation/RideQueue.cpp -o RideHailing.exe
 ```
-Run the program:
+Run the application:
 ```powershell
-.\RoadEngine.exe
+.\RideHailing.exe
 ```
-When integrating with another module, compile the required
-Road Engine implementation files with the group's main program
-instead of the standalone Road Engine main.cpp.
+Select option 1 from the main menu to access the Road Engine.
+To compile the individual Road Engine tests:
+```powershell
+g++ -std=c++17 -Wall -Wextra -Iinclude RoadEngineTests.cpp src/WeightedGraph.cpp src/MinHeap.cpp -o RoadEngineTests.exe
+```
+Run the tests:
+```powershell
+.\RoadEngineTests.exe
+```
 
 ## 13. Testing
 The Road Engine has been tested using 40 automated tests

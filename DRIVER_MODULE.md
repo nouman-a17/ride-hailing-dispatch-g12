@@ -61,12 +61,19 @@ Here, n represents the number of drivers and t represents the number of trips be
 - Simulated ride requests: 200
 - Total assigned rides: 202
 - Pending requests: 0
-- Total revenue: 61,440
-- Average waiting time: 61.6634 minutes
+- Total revenue: 61,715
+- Average waiting time: 59.2426 minutes
 
 ## Build Dependency
 
-The driver adapter requires DispatchSystem.h from the simulation module. Before the branches are merged, integration tests require the simulation reference worktree in the compiler include path.
+The DriverAdapter requires DispatchSystem.h from the
+simulation module.
+
+All modules are now integrated into the same project.
+Use -Iinclude and -Isimulation when compiling the
+complete application or integration tests.
+
+See README.md for the complete application build command.
 
 ## Conclusion
 
