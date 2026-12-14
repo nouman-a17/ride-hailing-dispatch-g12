@@ -1,6 +1,8 @@
+
 #include "DatasetGenerator.h"
 #include "WeightedGraph.h"
-#include <random>
+#include <cstdlib>
+#include <ctime>
 #include <string>
 
 using namespace std;
@@ -21,11 +23,8 @@ bool DatasetGenerator::generate(int locations, int roads, const string &filename
 
     WeightedGraph graph;
 
-    random_device rd;
-    mt19937 generator(rd());
-
-    uniform_int_distribution<int> travelTime(1, 30);
-    uniform_int_distribution<int> locationId(0, locations - 1);
+    // Initialize random number generator
+    srand(static_cast<unsigned int>(time(nullptr)));
 
     // Generate locations
     for (int i = 0; i < locations; i++)
@@ -38,10 +37,8 @@ bool DatasetGenerator::generate(int locations, int roads, const string &filename
 
     for (int i = 1; i < locations; i++)
     {
-        uniform_int_distribution<int> previousLocation(0, i - 1);
-
-        int from = previousLocation(generator);
-        int weight = travelTime(generator);
+        int from = rand() % i;
+        int weight = 1 + rand() % 30;
 
         if (graph.addRoad(from, i, weight))
         {
@@ -52,15 +49,15 @@ bool DatasetGenerator::generate(int locations, int roads, const string &filename
     // Generate additional random roads
     while (roadCount < roads)
     {
-        int from = locationId(generator);
-        int to = locationId(generator);
+        int from = rand() % locations;
+        int to = rand() % locations;
 
         if (from == to)
         {
             continue;
         }
 
-        int weight = travelTime(generator);
+        int weight = 1 + rand() % 30;
 
         if (graph.addRoad(from, to, weight))
         {

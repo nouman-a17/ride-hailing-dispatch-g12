@@ -22,7 +22,7 @@ int WeightedGraph::addLocation(const std::string& name)
     );
     // Convert name to lowercase for comparison
     std::string lowerName = cleanName;
-    for (int i = 0; i < lowerName.length(); i++)
+    for (std::string::size_type i = 0; i < lowerName.length(); i++)
     {
         if (lowerName[i] >= 'A' && lowerName[i] <= 'Z')
             lowerName[i] += 'a' - 'A';
@@ -31,7 +31,7 @@ int WeightedGraph::addLocation(const std::string& name)
     for (int i = 0; i < count; i++)
     {
         std::string existingName = locations[i].name;
-        for (int j = 0; j < existingName.length(); j++)
+        for (std::string::size_type j = 0; j < existingName.length(); j++)
         {
             if (existingName[j] >= 'A' && existingName[j] <= 'Z')
                 existingName[j] += 'a' - 'A';
